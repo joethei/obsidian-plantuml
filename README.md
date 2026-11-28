@@ -21,7 +21,8 @@ Please note that using the local rendering method is not as performant as using 
 ## Usage
 Create a fenced codeblock using `plantuml` as the language.
 Specify your plantuml code inside.
-To generate a diagram with higher resolution use `plantuml-svg`
+Diagrams are rendered as SVG by default, which stays sharp when zoomed.
+Use `plantuml-png` for a PNG image, or change the default format in the settings.
 
 You can also use `plantuml-ascii` to generate ASCII Art.
 

@@ -24,18 +24,18 @@ describe("default processor settings", () => {
     it("loads old settings without overwriting the saved default processor", async () => {
         const fakePlugin = createPlugin();
         const plugin = new PlantumlPlugin(fakePlugin.app, {});
-        vi.spyOn(plugin, "loadData").mockResolvedValue({defaultProcessor: "svg"});
+        vi.spyOn(plugin, "loadData").mockResolvedValue({defaultProcessor: "png"});
 
         await plugin.loadSettings();
 
-        expect(plugin.settings.defaultProcessor).toBe("svg");
+        expect(plugin.settings.defaultProcessor).toBe("png");
         expect(plugin.settings.codeBlockProcessor).toBe(DEFAULT_SETTINGS.codeBlockProcessor);
-        expect(plugin.settings.codeBlockProcessor).toBe("png");
+        expect(plugin.settings.codeBlockProcessor).toBe("svg");
     });
 
-    it("keeps includes on defaultProcessor and defaults ordinary code blocks to PNG", () => {
-        expect(DEFAULT_SETTINGS.defaultProcessor).toBe("png");
-        expect(DEFAULT_SETTINGS.codeBlockProcessor).toBe("png");
+    it("keeps includes on defaultProcessor and defaults ordinary code blocks to SVG", () => {
+        expect(DEFAULT_SETTINGS.defaultProcessor).toBe("svg");
+        expect(DEFAULT_SETTINGS.codeBlockProcessor).toBe("svg");
 
         const plugin = createPlugin();
         const definitions = new PlantUMLSettingsTab(plugin).getSettingDefinitions();
@@ -45,13 +45,13 @@ describe("default processor settings", () => {
         expect(includes?.control).toMatchObject({
             type: "dropdown",
             key: "defaultProcessor",
-            defaultValue: "png",
+            defaultValue: "svg",
             options: {png: "PNG", svg: "SVG"},
         });
         expect(codeBlocks?.control).toMatchObject({
             type: "dropdown",
             key: "codeBlockProcessor",
-            defaultValue: "png",
+            defaultValue: "svg",
             options: {png: "PNG", svg: "SVG"},
         });
     });
