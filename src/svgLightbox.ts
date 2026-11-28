@@ -1,4 +1,4 @@
-import {Keymap, Menu, Notice} from "obsidian";
+import {Keymap, Menu, Notice, setIcon} from "obsidian";
 import PlantumlPlugin from "./main";
 import {getInternalLinkText, serializeSvg} from "./functions";
 import {
@@ -10,7 +10,8 @@ import {
     SvgTextFragment,
 } from "./svgSecurity";
 
-interface PlantumlLightboxTrigger extends HTMLImageElement { plantumlSvg: SVGSVGElement; }
+/** a hidden image that opens Obsidian's native Lightbox; SVG diagrams get an interactive inline clone on top */
+interface PlantumlLightboxTrigger extends HTMLImageElement { plantumlSvg?: SVGSVGElement; }
 
 function svgToDataUri(svg: SVGSVGElement): string {
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
@@ -250,7 +251,7 @@ function svgTextFragments(svg: SVGSVGElement, selection?: Selection): SvgTextFra
     });
 }
 
-function enhanceNativeSvgLightbox(sourceImage: PlantumlLightboxTrigger, plugin: PlantumlPlugin, sourcePath: string, attempts = 0): void {
+function enhanceNativeLightbox(sourceImage: PlantumlLightboxTrigger, plugin: PlantumlPlugin, sourcePath: string, attempts = 0): void {
     const ownerDocument = sourceImage.ownerDocument;
     const ownerWindow = ownerDocument.defaultView;
     if (!ownerWindow) return;
@@ -263,13 +264,19 @@ function enhanceNativeSvgLightbox(sourceImage: PlantumlLightboxTrigger, plugin: 
         // .markdown-source-view, so its dynamically appended trigger cannot open the native Lightbox.
         const isLivePreview = Boolean(sourceImage.closest(".markdown-source-view"));
         if (!isLivePreview && attempts < 60 && sourceImage.isConnected) {
-            ownerWindow.requestAnimationFrame(() => enhanceNativeSvgLightbox(sourceImage, plugin, sourcePath, attempts + 1));
+            ownerWindow.requestAnimationFrame(() => enhanceNativeLightbox(sourceImage, plugin, sourcePath, attempts + 1));
         } else if (sourceImage.isConnected) {
             createFallbackLightbox(sourceImage);
-            enhanceNativeSvgLightbox(sourceImage, plugin, sourcePath, attempts + 1);
+            enhanceNativeLightbox(sourceImage, plugin, sourcePath, attempts + 1);
         } else {
             sourceImage.remove();
         }
+        return;
+    }
+
+    // PNG diagrams are shown as they are by the Lightbox
+    if (!sourceImage.plantumlSvg) {
+        sourceImage.remove();
         return;
     }
 
@@ -432,6 +439,76 @@ function enhanceNativeSvgLightbox(sourceImage: PlantumlLightboxTrigger, plugin: 
     sourceImage.remove();
 }
 
+/**
+ * opens the diagram rendered into el in a Lightbox, like Obsidian does for images.
+ * returns false if el holds no diagram that can be shown in one.
+ */
+export function openDiagramLightbox(el: HTMLElement, plugin: PlantumlPlugin, sourcePath: string): boolean {
+    const ownerDocument = el.ownerDocument;
+    const trigger = ownerDocument.createElement("img") as PlantumlLightboxTrigger;
+    trigger.alt = "PlantUML diagram";
+    trigger.title = "PlantUML diagram";
+
+    const svg = el.querySelector<SVGSVGElement>(":scope > svg");
+    const filetype = el.dataset.filetype ?? (svg ? "svg" : "png");
+    if (filetype === "svg") {
+        const sanitized = svg ? sanitizeSvg(serializeSvg(svg), ownerDocument) : null;
+        if (!sanitized) return false;
+        trigger.plantumlSvg = sanitized;
+        trigger.src = svgToDataUri(sanitized);
+        trigger.title = sanitized.querySelector("title")?.textContent?.trim() || trigger.title;
+    } else if (filetype === "png") {
+        const img = el.querySelector<HTMLImageElement>(":scope > img");
+        if (!img?.src) return false;
+        trigger.src = img.src;
+    } else {
+        return false;
+    }
+
+    trigger.dataset.plantumlLightboxTrigger = "true";
+    trigger.classList.add("plantuml-svg-lightbox-trigger");
+    el.appendChild(trigger);
+    trigger.click();
+    if (el.closest(".markdown-source-view")) {
+        enhanceNativeLightbox(trigger, plugin, sourcePath);
+    } else {
+        ownerDocument.defaultView?.requestAnimationFrame(() => enhanceNativeLightbox(trigger, plugin, sourcePath));
+    }
+    return true;
+}
+
+/**
+ * a button in the corner of the diagram that opens it in a Lightbox,
+ * next to the button Live Preview shows for editing the code block
+ */
+export function registerZoomButton(el: HTMLElement, plugin: PlantumlPlugin, sourcePath: string): void {
+    el.querySelector(":scope > .puml-zoom-button")?.remove();
+    const filetype = el.dataset.filetype;
+    const diagram = filetype === "svg" ? el.querySelector(":scope > svg")
+        : filetype === "png" ? el.querySelector(":scope > img")
+            : null;
+    if (!diagram) {
+        el.removeClass("puml-zoom-host");
+        return;
+    }
+
+    el.addClass("puml-zoom-host");
+    const button = el.createEl("button", {
+        cls: "puml-zoom-button clickable-icon",
+        attr: {type: "button", "aria-label": "Open diagram in lightbox"},
+    });
+    setIcon(button, "maximize-2");
+    // keep Live Preview from moving the cursor into the code block
+    const stop = (event: Event) => event.stopPropagation();
+    button.addEventListener("pointerdown", stop);
+    button.addEventListener("mousedown", stop);
+    button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openDiagramLightbox(el, plugin, sourcePath);
+    });
+}
+
 export function registerSvgLightbox(el: HTMLElement, plugin: PlantumlPlugin, sourcePath: string): void {
     const svg = el.querySelector<SVGSVGElement>(":scope > svg");
     if (!svg || svg.dataset.plantumlLightboxRegistered === "true") return;
@@ -442,25 +519,8 @@ export function registerSvgLightbox(el: HTMLElement, plugin: PlantumlPlugin, sou
         const target = event.target;
         const ownerWindow = svg.ownerDocument.defaultView;
         if (!ownerWindow || target instanceof ownerWindow.Element && target.closest("a")) return;
-
-        const sanitized = sanitizeSvg(serializeSvg(svg), svg.ownerDocument);
-        if (!sanitized) return;
+        if (!openDiagramLightbox(el, plugin, sourcePath)) return;
         event.preventDefault();
         event.stopPropagation();
-
-        const trigger = svg.ownerDocument.createElement("img") as PlantumlLightboxTrigger;
-        trigger.plantumlSvg = sanitized;
-        trigger.src = svgToDataUri(sanitized);
-        trigger.alt = "PlantUML diagram";
-        trigger.title = sanitized.querySelector("title")?.textContent?.trim() || "PlantUML diagram";
-        trigger.dataset.plantumlLightboxTrigger = "true";
-        trigger.classList.add("plantuml-svg-lightbox-trigger");
-        el.appendChild(trigger);
-        trigger.click();
-        if (svg.closest(".markdown-source-view")) {
-            enhanceNativeSvgLightbox(trigger, plugin, sourcePath);
-        } else {
-            svg.ownerDocument.defaultView?.requestAnimationFrame(() => enhanceNativeSvgLightbox(trigger, plugin, sourcePath));
-        }
     });
 }
