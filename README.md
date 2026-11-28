@@ -36,6 +36,12 @@ For the content of such a link refer to the [obisidian documentation](https://he
 
 Normal web links are described [here](https://plantuml.com/de/link)
 
+### Zooming into diagrams
+
+PNG and SVG diagrams have a button in their top right corner, next to the `</>` button of Live Preview,
+that opens the diagram in a Lightbox like Obsidian does for images.
+SVG diagrams also open in it when clicked. Zoom in the Lightbox by double clicking or with `Ctrl`/`Cmd` and the mouse wheel.
+
 ### Captions
 
 Turn on `Captions below diagrams` in the settings to show captions below diagrams like image captions,

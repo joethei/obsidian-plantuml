@@ -2,7 +2,7 @@ import { debounce, Debouncer, HoverParent, Keymap, Menu, Notice, TFile } from "o
 import PlantumlPlugin from "../main";
 import { Processor, ProcessorContext } from "./processor";
 import { extractCaption, getInternalLinkText, insertCaption, insertErrorMessage, serializeSvg } from "../functions";
-import { registerSvgLightbox } from "../svgLightbox";
+import { registerSvgLightbox, registerZoomButton } from "../svgLightbox";
 
 export class DebouncedProcessors implements Processor {
 
@@ -76,6 +76,7 @@ export class DebouncedProcessors implements Processor {
             try {
                 await renderState?.processor(source, el, ctx);
                 if (renderState?.filetype === "svg") registerSvgLightbox(el, this.plugin, ctx.sourcePath);
+                registerZoomButton(el, this.plugin, ctx.sourcePath);
             } catch (error) {
                 console.error("PlantUML: failed to render diagram", error);
                 insertErrorMessage(el, error);

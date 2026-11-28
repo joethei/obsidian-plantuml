@@ -90,3 +90,29 @@
     text-align: center;
     white-space: pre-line;
 }
+
+.puml-zoom-host {
+    position: relative;
+}
+
+.puml-zoom-button {
+    position: absolute;
+    top: var(--size-2-2);
+    right: var(--size-2-2);
+    padding: var(--size-2-2) var(--size-2-3);
+    background-color: var(--background-primary);
+    opacity: 0;
+    transition: opacity 0.15s ease-in-out;
+}
+
+.puml-zoom-host:hover > .puml-zoom-button,
+.cm-embed-block:hover .puml-zoom-host > .puml-zoom-button,
+.puml-zoom-button:focus-visible,
+.is-mobile .puml-zoom-button {
+    opacity: 1;
+}
+
+/* left of the "</>" button Live Preview shows in the same corner to edit the code block */
+.markdown-source-view.mod-cm6 .cm-embed-block .puml-zoom-button {
+    right: calc(var(--size-2-2) * 2 + var(--icon-size) + var(--size-2-3) * 2);
+}
