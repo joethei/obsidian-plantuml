@@ -87,7 +87,9 @@ export function createPlugin(options: FakePluginOptions = {}): FakePlugin {
         cache: new MemoryCache(),
         serverProcessor: undefined as Processor | undefined,
         localProcessor: undefined as Processor | undefined,
+        builtInProcessor: undefined as Processor | undefined,
         getProcessor(): Processor {
+            if (this.settings.builtInRenderer) return this.builtInProcessor;
             return this.settings.localJar.length > 0 ? this.localProcessor : this.serverProcessor;
         },
     } as unknown as FakePlugin;

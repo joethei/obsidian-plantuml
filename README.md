@@ -18,6 +18,8 @@ You can also host your own server
 
 Please note that using the local rendering method is not as performant as using a server.
 
+There is also a [built-in renderer](#built-in-renderer), which needs neither a server nor Java.
+
 ## Usage
 Create a fenced codeblock using `plantuml` as the language.
 Specify your plantuml code inside.
@@ -60,6 +62,18 @@ The caption is styled with the `.puml-caption` class. Exported and copied diagra
 > ⚠️ Only works when using local rendering
 
 This works just as describe in the [official documentation](https://plantuml.com/de/preprocessing#393335a6fd28a804).
+
+### Built-in renderer
+
+Turn on `Built-in renderer` in the settings to render diagrams inside Obsidian,
+with the [JavaScript build of PlantUML](https://www.npmjs.com/package/@plantuml/core).
+No diagram is sent to a server, and Java is not needed.
+
+- Diagrams are always rendered as SVG, also `plantuml-png` code blocks. `plantuml-ascii` is not available.
+- `!include` is not available, neither for the [standard library](https://plantuml.com/stdlib), nor for files or URLs.
+- Emojis are not included, `<:smile:>` is shown as `¿smile?`.
+- `ditaa` and `nwdiag` diagrams are not available.
+- Diagrams larger than 8192 pixels are not rendered.
 
 ### Examples
 

@@ -5,6 +5,7 @@ export type ImageFormat = "png" | "svg";
 
 export interface PlantUMLSettings {
     server_url: string,
+    builtInRenderer: boolean;
     header: string;
     debounce: number;
     localJar: string;
@@ -21,6 +22,7 @@ export interface PlantUMLSettings {
 
 export const DEFAULT_SETTINGS: PlantUMLSettings = {
     server_url: 'https://www.plantuml.com/plantuml',
+    builtInRenderer: false,
     header: '',
     debounce: 3,
     localJar: '',
@@ -53,6 +55,15 @@ export class PlantUMLSettingsTab extends PluginSettingTab {
                     key: 'server_url',
                     placeholder: DEFAULT_SETTINGS.server_url,
                     defaultValue: DEFAULT_SETTINGS.server_url,
+                }
+            },
+            {
+                name: 'Built-in renderer',
+                desc: 'Render diagrams inside Obsidian, without a server and without Java. Diagrams are always rendered as SVG, !include and ASCII Art are not available.',
+                control: {
+                    type: 'toggle',
+                    key: 'builtInRenderer',
+                    defaultValue: DEFAULT_SETTINGS.builtInRenderer,
                 }
             },
             {
