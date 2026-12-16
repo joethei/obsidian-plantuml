@@ -45,6 +45,8 @@ esbuild.build({
         ...builtinModules],
     format: 'cjs',
     target: 'es2016',
+    // with the engine of the built-in renderer the bundle is 8.6 MB when it is not minified
+    minify: prod,
     logLevel: "info",
     sourcemap: prod ? false : 'inline',
     treeShaking: true,
