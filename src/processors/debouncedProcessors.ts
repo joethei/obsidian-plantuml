@@ -37,6 +37,8 @@ export class DebouncedProcessors implements Processor {
     }
 
     png = async (source: string, el: HTMLElement, ctx: ProcessorContext) => {
+        // the built-in renderer only knows svg, render it as such so that the lightbox, copy and export work
+        if (this.plugin.settings.builtInRenderer) return this.svg(source, el, ctx);
         await this.processor(source, el, ctx, "png", this.plugin.getProcessor().png);
     }
 

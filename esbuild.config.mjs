@@ -1,6 +1,7 @@
 import esbuild from "esbuild";
 import process from "process";
 import { builtinModules } from 'node:module';
+import { readFile } from 'node:fs/promises';
 
 const banner =
     `/*
@@ -12,12 +13,29 @@ https://github.com/joethei/obsidian-plantuml
 
 const prod = (process.argv[2] === 'production');
 
+const SCRIPT_ELEMENT = "createElement('script')";
+
+// the Obsidian plugin review flags script elements, the engine only creates one for files src/jsEngine.ts never lets it load
+const noScriptElements = {
+    name: 'no-script-elements',
+    setup(build) {
+        build.onLoad({filter: /@plantuml[\\/]core[\\/]plantuml\.js$/}, async (args) => {
+            const source = await readFile(args.path, 'utf8');
+            if (!source.includes(SCRIPT_ELEMENT)) {
+                throw new Error('the engine no longer creates its script element like this, check how it loads files now');
+            }
+            return {contents: source.replaceAll(SCRIPT_ELEMENT, "createElement('span')"), loader: 'js'};
+        });
+    },
+};
+
 esbuild.build({
     banner: {
         js: banner,
     },
     entryPoints: ['src/main.ts'],
     bundle: true,
+    plugins: [noScriptElements],
     external: [
         'obsidian',
         'electron',

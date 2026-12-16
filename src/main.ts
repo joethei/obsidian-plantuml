@@ -9,6 +9,7 @@ import {DebouncedProcessors} from "./processors/debouncedProcessors";
 import {LOGO_SVG} from "./const";
 import {Processor} from "./processors/processor";
 import {ServerProcessor} from "./processors/serverProcessor";
+import {BuiltInProcessor} from "./processors/builtInProcessor";
 import {Replacer} from "./functions";
 import {PumlView, VIEW_TYPE} from "./PumlView";
 import {PumlEmbed} from "./embed";
@@ -44,6 +45,7 @@ export default class PlantumlPlugin extends Plugin {
 
     serverProcessor: Processor;
     localProcessor: Processor;
+    builtInProcessor: Processor;
     debouncedProcessor: DebouncedProcessors;
     replacer: Replacer;
 
@@ -58,6 +60,9 @@ export default class PlantumlPlugin extends Plugin {
     };
 
     getProcessor(): Processor {
+        if (this.settings.builtInRenderer) {
+            return this.builtInProcessor;
+        }
         if (Platform.isMobileApp) {
             return this.serverProcessor;
         }
@@ -74,6 +79,7 @@ export default class PlantumlPlugin extends Plugin {
             this.cache = new DiagramCache();
 
             this.serverProcessor = new ServerProcessor(this);
+            this.builtInProcessor = new BuiltInProcessor(this);
             if (Platform.isDesktopApp) {
                 this.localProcessor = new LocalProcessors(this);
             }
